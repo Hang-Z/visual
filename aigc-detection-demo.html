@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多模态实人认证系统 - AIGC检测演示</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 24px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        
+        .header h1 {
+            font-size: 32px;
+            color: #2d3748;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+        
+        .header p {
+            color: #718096;
+            font-size: 16px;
+        }
+        
+        .case-selector {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        
+        .case-btn {
+            padding: 12px 24px;
+            border: 2px solid #e2e8f0;
+            background: white;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 15px;
+            color: #4a5568;
+            font-weight: 500;
+        }
+        
+        .case-btn:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+        }
+        
+        .case-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: transparent;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            margin-bottom: 30px;
+        }
+        
+        .input-section, .output-section {
+            background: #f7fafc;
+            border-radius: 16px;
+            padding: 30px;
+        }
+        
+        .section-title {
+            font-size: 18px;
+            color: #2d3748;
+            margin-bottom: 20px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .section-title::before {
+            content: '';
+            width: 4px;
+            height: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 2px;
+        }
+        
+        .image-container {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+        
+        .original-image {
+            width: 100%;
+            max-width: 400px;
+            height: auto;
+            border-radius: 8px;
+            margin: 0 auto;
+            display: block;
+        }
+        
+        .prompt-box {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+        
+        .prompt-label {
+            font-size: 14px;
+            color: #718096;
+            margin-bottom: 10px;
+            font-weight: 500;
+        }
+        
+        .prompt-text {
+            color: #2d3748;
+            line-height: 1.6;
+            font-size: 14px;
+        }
+        
+        .run-button {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+        }
+        
+        .run-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        .run-button:active {
+            transform: translateY(0);
+        }
+        
+        .run-button.running {
+            background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+            cursor: not-allowed;
+        }
+        
+        .response-container {
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+        
+        .response-container.show {
+            opacity: 1;
+        }
+        
+        .response-box {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+        
+        .response-label {
+            font-size: 14px;
+            color: #718096;
+            margin-bottom: 10px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .round-badge {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+        }
+        
+        .response-text {
+            color: #2d3748;
+            line-height: 1.8;
+            font-size: 14px;
+            white-space: pre-wrap;
+        }
+        
+        .token-highlight {
+            background: #fef5e7;
+            color: #e67e22;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: 600;
+            animation: blink 1s ease-in-out;
+        }
+
+                /* 高亮特殊token */
+        .highlight-token {
+            background: linear-gradient(120deg, #84fab0 0%, #8fd3f4 100%);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            color: #1a1a1a;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .crop-section {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 2px dashed #e2e8f0;
+            opacity: 0;
+            transition: all 0.5s ease;
+        }
+        
+        .crop-section.show {
+            opacity: 1;
+        }
+        
+        .crop-image {
+            width: 100%;
+            max-width: 200px;
+            height: auto;
+            border-radius: 8px;
+            margin: 15px auto;
+            display: block;
+            border: 3px solid #667eea;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+        }
+        
+        .status-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 500;
+            margin-top: 15px;
+        }
+        
+        .status-indicator.detecting {
+            background: #fef5e7;
+            color: #e67e22;
+        }
+        
+        .status-indicator.cropping {
+            background: #e8f4fd;
+            color: #3498db;
+        }
+        
+        .status-indicator.complete {
+            background: #d5f4e6;
+            color: #27ae60;
+        }
+        
+        .spinner {
+            width: 14px;
+            height: 14px;
+            border: 2px solid currentColor;
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .confidence-meter {
+            margin-top: 15px;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+        }
+        
+        .confidence-label {
+            font-size: 13px;
+            color: #718096;
+            margin-bottom: 8px;
+        }
+        
+        .confidence-bar {
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .confidence-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #f39c12 0%, #e74c3c 50%, #27ae60 100%);
+            width: 0%;
+            transition: width 1s ease;
+        }
+        
+        .confidence-value {
+            font-size: 14px;
+            font-weight: 600;
+            color: #2d3748;
+            margin-top: 5px;
+        }
+
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 多模态实人认证系统</h1>
+            <p>基于多模态大模型AIGC细粒度检测的演示</p>
+        </div>
+        
+        <div class="case-selector">
+            <button class="case-btn active" onclick="selectCase(1)">Case 1: 低置信，多轮推理</button>
+            <button class="case-btn" onclick="selectCase(2)">Case 2: 低置信，多轮推理</button>
+            <button class="case-btn" onclick="selectCase(3)">Case 3: 高置信，直接判定</button>
+        </div>
+        
+        <div class="main-content">
+            <div class="input-section">
+                <h3 class="section-title">输入数据</h3>
+                
+                <div class="image-container">
+                    <img id="original-image" src="1.png" alt="原始图像" class="original-image">
+                </div>
+                
+                <div class="prompt-box">
+                    <div class="prompt-label">🔤 输入Prompt</div>
+                    <div id="prompt-text" class="prompt-text">
+                        当前任务是对用户提交的活体图像进行实人认证，重点检测是否存在AI换脸攻击。 <br><br>
+                        认证场景为Rubbish_rp。来自MobileTaobao业务。使用IOS系统。 <br>
+                        用户从中国香港发起认证，使用设备：Apple iPhone X，系统版本15.7，屏幕分辨率1125*2436，网络类型未知，电量99%，设备类型为iOS，CPU架构arm64。 <br>
+                        设备唯一标识缺失，这本身就是一个重要的风险信号。设备环境检测未发现明显异常。 <br>
+                        用户行为分析：同IP地址24小时内被拦截24次, 当前业务场景24小时内认证失败7次, 该设备24小时内提交了10个不同身份证, 同IP地址24小时内认证通过11次, 近1天同身份证认证涉及1个店铺。 <br>
+                        数据质量异常：活体数据采集延迟达11607毫秒（严重延迟，可能存在中间人攻击），设备未插入SIM卡。<br><br>
+                        请综合分析：<br>
+                        （1）人脸与身份信息的匹配度；<br>
+                        （2）不同动作下人脸的连贯性和自然度；<br>
+                        （3）是否存在AI生成的边缘模糊、光影不一致等特征；<br>
+                        （4）结合设备环境和行为模式判断整体风险。<br><br>
+                        请按以下输出结构进行分析：<br>
+                        【图像分析】（描述人脸及背景的可疑特征）<br>
+                        【风险信号】（设备环境和用户行为异常） <br>
+                        【综合研判】（结合图像和风险信号的整体判断）<br><br> 
+                        请在分析结束后，必须给出明确的判别结果是否为攻击，格式为：判别结果：是/否',
+                    </div>
+                </div>
+                
+                <button id="run-button" class="run-button" onclick="runInference()">
+                    开始推理分析
+                </button>
+            </div>
+            
+            <div class="output-section">
+                <h3 class="section-title">推理结果</h3>
+                
+                <div id="response-container" class="response-container">
+                    <div class="response-box">
+                        <div class="response-label">
+                            <span class="round-badge">第一轮</span>
+                            初步分析
+                        </div>
+                        <div id="response1" class="response-text"></div>
+                        
+                        <div class="confidence-meter">
+                            <div class="confidence-label">置信度评估（注意力熵）</div>
+                            <div class="confidence-bar">
+                                <div id="confidence-fill" class="confidence-fill"></div>
+                            </div>
+                            <div id="confidence-value" class="confidence-value"></div>
+                        </div>
+                        
+                        <div id="status1" class="status-indicator"></div>
+                    </div>
+                    
+                    <div id="crop-section" class="crop-section">
+                        <div class="response-box">
+                            <div class="response-label">
+                                🔍 关键区域放大
+                            </div>
+                            <img id="crop-image" src="" alt="裁剪区域" class="crop-image">
+                        </div>
+                        
+                        <div class="response-box">
+                            <div class="response-label">
+                                <span class="round-badge">第二轮</span>
+                                细粒度分析
+                            </div>
+                            <div id="response2" class="response-text"></div>
+                            <div id="status2" class="status-indicator"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // 模拟数据 - 实际使用时替换为真实数据
+        const caseData = {
+            1: {
+                image: '1.png',
+                cropImage: '1-crop.png',
+                prompt: '当前任务是对用户提交的活体图像进行实人认证，重点检测是否存在AI换脸攻击。<br><br> 认证场景为Rubbish_rp。来自MobileTaobao业务。使用IOS系统。 <br> 用户从中国香港发起认证，使用设备：Apple iPhone X，系统版本15.7，屏幕分辨率1125*2436，网络类型未知，电量99%，设备类型为iOS，CPU架构arm64。 <br> 设备唯一标识缺失，这本身就是一个重要的风险信号。 设备环境检测未发现明显异常。<br>  用户行为分析：同IP地址24小时内被拦截24次, 当前业务场景24小时内认证失败7次, 该设备24小时内提交了10个不同身份证, 同IP地址24小时内认证通过11次, 近1天同身份证认证涉及1个店铺。<br>  数据质量异常：活体数据采集延迟达11607毫秒（严重延迟，可能存在中间人攻击），设备未插入SIM卡。 <br><br> 请综合分析：1)人脸与身份信息的匹配度；<br> 2)不同动作下人脸的连贯性和自然度；<br> 3)是否存在AI生成的边缘模糊、光影不一致等特征；<br> 4)结合设备环境和行为模式判断整体风险。<br><br> 请按以下输出结构进行分析：<br>【图像分析】（描述人脸及背景的可疑特征）<br>【风险信号】（设备环境和用户行为异常） <br>【综合研判】（结合图像和风险信号的整体判断）<br> 请在分析结束后，必须给出明确的判别结果是否为攻击，格式为，判别结果：是/否',
+                response1: '【图像分析】<br>整体面部特征基本完整，五官比例正常。但发现以下异常：面部皮肤过于平滑，缺乏真实皮肤的毛孔和细微纹理；光照分布不一致，额头和脸颊的高光反射角度存在异常；背景文字区域<span class="token-highlight">&lt;NEED_ZOOM&gt;</span>边缘处理模糊，疑似存在生成痕迹；人脸边缘与背景的融合过渡不够自然。<br>【风险信号】<br>设备唯一标识缺失且无SIM卡插入，典型攻击设备特征；同IP地址24小时内被拦截24次，认证失败7次；该设备24小时内提交10个不同身份证，存在批量攻击行为；活体数据采集延迟达11607毫秒，远超正常范围，可能存在视频注入。<br>【综合研判】<br> 图像存在多处可疑特征，设备和行为模式均指向高风险，需要对背景文字区域进行细节检查以最终确认。<br>判别结果：是',
+                response2: '【区域分析】<br>放大后可以清晰看到"火店"招牌存在严重的AI生成特征："火"字笔画扭曲，横折钩部分出现断裂和重影\n"店"字结构畸变，广字头与下部分对齐错误。\n文字边缘存在不规则的像素化痕迹，这是典型的Stable Diffusion类模型在生成中文字符时的缺陷\n红色背景板边缘与文字的融合处理不自然，存在明显的生成边界。\n 本次认证确认为AIGC换脸，而且攻击类型为基于扩散模型的全脸生成。\n判别结果：是。',
+                confidence: 62,
+                needZoom: true
+            },
+            2: {
+                image: '2.png',
+                cropImage: '2-crop.png',
+                prompt: '当前任务是对用户提交的活体视频进行实人认证，重点检测是否存在AI换脸攻击。 <br><br> 认证场景为KnightRegister。来自Eleme业务。使用IOS系统。<br>  用户从中国广东深圳发起认证，使用设备：Apple iPhone 16，系统版本18.5，屏幕分辨率1179*2556，wifi网络，电量85%，设备类型为iOS，CPU架构arm64。 <br> 设备唯一标识缺失，这本身就是一个重要的风险信号。 设备环境检测未发现明显异常。 <br>  用户行为分析：同IP地址24小时内被拦截1次, 当前业务场景24小时内认证失败1次, 同一身份证24小时内在该场景认证1次, 该设备24小时内提交了1个不同身份证, 同IP地址24小时内认证通过28次。<br>  数据质量异常：活体数据采集延迟1656毫秒。 <br> <br> 请综合分析：1)人脸与身份信息的匹配度； <br>2)不同动作下人脸的连贯性和自然度； <br>3)是否存在AI生成的边缘模糊、光影不一致等特征； <br>4)结合设备环境和行为模式判断整体风险。 <br><br>  请综合分析：1)人脸与身份信息的匹配度； <br> 2)不同动作下人脸的连贯性和自然度； <br> 3)是否存在AI生成的边缘模糊、光影不一致等特征； <br> 4)结合设备环境和行为模式判断整体风险。<br><br> 请按以下输出结构进行分析：<br>【图像分析】（描述人脸及背景的可疑特征）<br>【风险信号】（设备环境和用户行为异常） <br>【综合研判】（结合图像和风险信号的整体判断）<br> 请在分析结束后，必须给出明确的判别结果是否为攻击，格式为，判别结果：是/否',
+                prompt: '当前任务是对用户提交的活体图像进行实人认证，重点检测是否存在AI换脸攻击。<br><br>  认证场景为Verify。来自QYJR业务。使用ANDROID系统。 <br>  用户从未知地区发起认证，使用设备：Redmi M2012K11C，系统版本13，屏幕分辨率1080*2400，网络类型未知，电量45%，设备类型为Android，CPU架构arm64-v8a。  <br> 设备唯一标识缺失，这本身就是一个重要的风险信号。 设备检测发现1类风险：环境异常（ADB调试开启）。 <br>  用户行为分析：同IP地址24小时内被拦截8次, 当前业务场景24小时内认证失败8次, 同一身份证24小时内在该场景认证17次, 该设备24小时内提交了1个不同身份证。 <br>  数据质量异常：活体数据采集延迟1867毫秒。 <br><br>  请综合分析：1)人脸与身份信息的匹配度； <br> 2)不同动作下人脸的连贯性和自然度； <br> 3)是否存在AI生成的边缘模糊、光影不一致等特征； <br> 4)结合设备环境和行为模式判断整体风险。<br><br> 请按以下输出结构进行分析：<br>【图像分析】（描述人脸及背景的可疑特征）<br>【风险信号】（设备环境和用户行为异常） <br>【综合研判】（结合图像和风险信号的整体判断）<br> 请在分析结束后，必须给出明确的判别结果是否为攻击，格式为，判别结果：是/否',
+                response1: '【图像分析】<br>面部特征整体自然，皮肤纹理可见，五官比例协调。但存在以下需要确认的点：头发区域<span class="token-highlight">&lt;NEED_ZOOM&gt;</span>光泽度较高，需要检查是否为过度处理；面部光照基本均匀，但额头高光略显突出；背景环境较暗，细节不够清晰；整体画质良好，但某些区域需要进一步验证真实性。<br>【风险信号】<br>设备唯一标识缺失，存在一定风险；同IP地址24小时内认证通过28次但被拦截1次，可能是共享网络环境；当前认证仅失败1次，行为相对正常；数据采集延迟1656毫秒，略高于正常但在可接受范围；设备为最新iPhone 16，系统版本18.5，硬件配置正常。<br>【综合研判】<br>行为模式基本正常，可能是正常用户在共享WiFi环境下认证。图像整体自然，但需要对头发等细节区域进行确认，排除过度美颜或轻度处理的可能。<br> 判别结果：否',
+                response2: '【区域分析】<br>放大头发区域检查后确认为真实特征：发丝纹理清晰自然，可见单根头发的细节和自然弯曲；头发光泽为自然反光，不同角度光泽度有细微变化；发际线边缘过渡自然，有细小绒毛，这是真实头发的典型特征；头发与面部皮肤交界处理自然，无任何拼接或生成痕迹。面部其他细节同样真实：皮肤有自然的毛孔分布，光影变化符合物理规律。图像所有细节检查均显示为真实拍摄，无任何AI生成或换脸痕迹。结合场景分析，这是正常的骑手注册认证，设备和网络异常可解释为共享环境因素。\n判别结果：否。',
+                confidence: 45,
+                needZoom: true
+            },
+            3: {
+                image: '3.png',
+                cropImage: '',
+                prompt: '当前任务是对用户提交的活体图像进行实人认证，重点检测是否存在AI换脸攻击。<br><br>  认证场景为Verify。来自QYJR业务。使用ANDROID系统。 <br>  用户从未知地区发起认证，使用设备：Redmi M2012K11C，系统版本13，屏幕分辨率1080*2400，网络类型未知，电量45%，设备类型为Android，CPU架构arm64-v8a。  <br> 设备唯一标识缺失，这本身就是一个重要的风险信号。 设备检测发现1类风险：环境异常（ADB调试开启）。 <br>  用户行为分析：同IP地址24小时内被拦截8次, 当前业务场景24小时内认证失败8次, 同一身份证24小时内在该场景认证17次, 该设备24小时内提交了1个不同身份证。 <br>  数据质量异常：活体数据采集延迟1867毫秒。 <br><br>  请综合分析：1)人脸与身份信息的匹配度； <br> 2)不同动作下人脸的连贯性和自然度； <br> 3)是否存在AI生成的边缘模糊、光影不一致等特征； <br> 4)结合设备环境和行为模式判断整体风险。<br><br> 请按以下输出结构进行分析：<br>【图像分析】（描述人脸及背景的可疑特征）<br>【风险信号】（设备环境和用户行为异常） <br>【综合研判】（结合图像和风险信号的整体判断）<br> 请在分析结束后，必须给出明确的判别结果是否为攻击，格式为，判别结果：是/否',
+                response1: '【图像分析】<br>图像呈现明显的数字化处理痕迹，整体具有不自然的"动漫渲染"感。皮肤严重失真，过度平滑，完全缺失毛孔、细纹等自然特征；面部光影过渡极其生硬，违背自然光照规律；图像右侧边缘存在块状马赛克伪影，典型的视频编解码注入痕迹；五官边缘过度锐化，与真实摄像头成像完全不符。【风险信号】<br>ADB调试模式开启，Android设备被用于自动化攻击的直接证据；设备唯一标识缺失，故意规避风控检测；同IP地址24小时内被拦截8次，全部失败；同一身份证24小时内认证17次，暴力破解行为；数据采集延迟1867毫秒，配合ADB确认为脚本攻击。【综合研判】<br> 图像的"动漫化"特征是GAN生成器（如StyleGAN）的典型输出，表现为过度平滑皮肤、不自然光影、边缘块状伪影。结合ADB调试环境和注入延迟，确认为自动化工具注入AI生成人脸的攻击。判别结果：是',
+                response2: '',
+                confidence: 94,
+                needZoom: false
+            }
+        };
+        
+        let currentCase = 1;
+        let isRunning = false;
+        
+        function selectCase(caseNum) {
+            currentCase = caseNum;
+            
+            // 更新按钮状态
+            document.querySelectorAll('.case-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            // 更新显示内容
+            const data = caseData[caseNum];
+            document.getElementById('original-image').src = data.image;
+            document.getElementById('prompt-text').innerHTML = data.prompt;
+            
+            // 重置输出
+            resetOutput();
+        }
+        
+        function resetOutput() {
+            document.getElementById('response-container').classList.remove('show');
+            document.getElementById('response1').innerHTML = '';
+            document.getElementById('response2').innerHTML = '';
+            document.getElementById('crop-section').classList.remove('show');
+            document.getElementById('status1').innerHTML = '';
+            document.getElementById('status2').innerHTML = '';
+            document.getElementById('confidence-fill').style.width = '0%';
+            document.getElementById('confidence-value').textContent = '';
+            document.getElementById('run-button').classList.remove('running');
+            document.getElementById('run-button').textContent = '开始推理分析';
+            isRunning = false;
+        }
+        
+        async function runInference() {
+            if (isRunning) return;
+            isRunning = true;
+            
+            const data = caseData[currentCase];
+            const button = document.getElementById('run-button');
+            button.classList.add('running');
+            button.textContent = '推理中...';
+            
+            // 重置输出
+            document.getElementById('response1').innerHTML = '';
+            document.getElementById('response2').innerHTML = '';
+            document.getElementById('crop-section').classList.remove('show');
+            
+            // 显示响应容器
+            document.getElementById('response-container').classList.add('show');
+            
+            // 第一轮推理
+            document.getElementById('status1').innerHTML = '<div class="spinner"></div> 正在分析...';
+            document.getElementById('status1').className = 'status-indicator detecting';
+            
+            await typeWriter('response1', data.response1);
+            
+            // 显示置信度
+            setTimeout(() => {
+                document.getElementById('confidence-fill').style.width = data.confidence + '%';
+                document.getElementById('confidence-value').textContent = `${data.confidence}% - ${data.confidence > 80 ? '高置信度' : '低置信度'}`;
+            }, 500);
+            
+            if (data.needZoom) {
+                // 检测到NEED_ZOOM token
+                document.getElementById('status1').innerHTML = '⚠️ 检测到特殊Token';
+                document.getElementById('status1').className = 'status-indicator detecting';
+                
+                await delay(1000);
+                
+                // 触发裁剪
+                document.getElementById('status1').innerHTML = '🔍 触发局部放大';
+                document.getElementById('status1').className = 'status-indicator cropping';
+                
+                await delay(800);
+                
+                // 显示裁剪区域
+                document.getElementById('crop-section').classList.add('show');
+                document.getElementById('crop-image').src = data.cropImage;
+                
+                await delay(500);
+                
+                // 第二轮推理
+                document.getElementById('status2').innerHTML = '<div class="spinner"></div> 细粒度分析中...';
+                document.getElementById('status2').className = 'status-indicator detecting';
+                
+                await typeWriter('response2', data.response2);
+                
+                document.getElementById('status2').innerHTML = '✅ 分析完成';
+                document.getElementById('status2').className = 'status-indicator complete';
+            } else {
+                document.getElementById('status1').innerHTML = '✅ 高置信度判定完成';
+                document.getElementById('status1').className = 'status-indicator complete';
+            }
+            
+            button.classList.remove('running');
+            button.textContent = '重新分析';
+            isRunning = false;
+        }
+        
+        async function typeWriter(elementId, htmlText) {
+            const element = document.getElementById(elementId);
+            element.innerHTML = '';
+            
+            // 将HTML文本分解为纯文本和标签
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(htmlText, 'text/html');
+            const walker = document.createTreeWalker(
+                doc.body,
+                NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT,
+                null,
+                false
+            );
+            
+            let currentHTML = '';
+            let node;
+            
+            while (node = walker.nextNode()) {
+                if (node.nodeType === Node.TEXT_NODE) {
+                    // 逐字显示文本
+                    const text = node.textContent;
+                    for (let i = 0; i < text.length; i++) {
+                        currentHTML = htmlText.substring(0, htmlText.indexOf(text) + i + 1);
+                        element.innerHTML = currentHTML;
+                        await delay(20); // 调整速度
+                    }
+                }
+            }
+            
+            // 最后确保完整显示
+            element.innerHTML = htmlText;
+        }
+        
+        function delay(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+    </script>
+</body>
+</html>
